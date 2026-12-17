@@ -19756,7 +19756,7 @@ var LarkEvent = external_exports.discriminatedUnion("type", [
   external_exports.strictObject({ ...eventBase, type: external_exports.literal("detection_warning"), reason: DetectionWarningReason }),
   external_exports.strictObject({ ...eventBase, type: external_exports.literal("pause_today"), until: IsoTimestamp })
 ]);
-var PromptType = external_exports.enum(["sessionStart", "conversationSwitch", "sessionEnd", "sessionEndSelf"]);
+var PromptType = external_exports.enum(["sessionStart", "conversationSwitch", "duringSession", "sessionEnd", "sessionEndSelf"]);
 var PromptOutcome = external_exports.enum(["shown", "suppressed_budget", "suppressed_probability", "suppressed_paused"]);
 var SkipReason = external_exports.enum(["no_time", "doesnt_fit", "rather_not_say"]);
 var PromptRecord = external_exports.strictObject({
@@ -19903,10 +19903,27 @@ var StudyConfigBase = external_exports.strictObject({
       questionnaire: external_exports.string(),
       ifUnanswered: external_exports.strictObject({ item: ItemId, questionnaire: external_exports.string() }).optional()
     }).optional(),
+    /**
+     * During a session (§7): every `interval` messages or minutes, with the participant's next
+     * message, at most `maxPerSession` times. Each time is drawn anew with `probability`.
+     */
+    duringSession: external_exports.strictObject({
+      enabled: external_exports.boolean(),
+      probability: Probability,
+      unit: external_exports.enum(["messages", "minutes"]),
+      interval: external_exports.int().positive(),
+      maxPerSession: external_exports.int().positive(),
+      questionnaire: external_exports.string()
+    }).optional(),
     sessionEnd: external_exports.strictObject({
       enabled: external_exports.boolean(),
       probability: Probability,
       questionnaire: external_exports.string(),
+      /**
+       * Always ask at the end of a session in which the start questions were shown, whatever the
+       * probability, daily limit and minimum gap say. Other sessions use `probability` as usual.
+       */
+      alwaysAfterStart: external_exports.boolean().optional(),
       expireMinutes: PositiveMinutes.default(120),
       /**
        * When the session ended because the last ChatGPT tab was closed: a browser notification
@@ -19961,6 +19978,10 @@ var StudyConfig = StudyConfigBase.superRefine((c, ctx) => {
     if (!(t.questionnaire in c.questionnaires)) {
       issue2(["triggers", name, "questionnaire"], `unknown questionnaire "${t.questionnaire}"`);
     }
+  }
+  const during = c.triggers.duringSession;
+  if (during?.unit === "messages" && during.interval < 2) {
+    issue2(["triggers", "duringSession", "interval"], "must be at least 2 messages: the first message belongs to the start questions");
   }
   const allItemIds = new Set(Object.values(c.questionnaires).flatMap((q) => q.items.map((i) => i.id)));
   const fallback = c.triggers.conversationSwitch?.ifUnanswered;
