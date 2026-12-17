@@ -1,1 +1,52 @@
-pbcopy < "/Users/jasmin/Claude/Browser Extension/lark-mvp/dist/github-pages/config-hosting/setup/publish.yml"
+# Lark – check and publish study configurations.
+# On every change it checks all *.json files with Lark's own rules and publishes them on
+# GitHub Pages only if all are valid. If a check fails, the last published files stay online.
+name: Check and publish configurations
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check configurations
+        run: node tools/validate-configs.mjs
+        env:
+          BEFORE: ${{ github.event.before }}
+      - name: Collect files to publish
+        run: |
+          mkdir _site
+          cp *.json _site/
+          cp index.html _site/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  publish:
+    needs: check
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
