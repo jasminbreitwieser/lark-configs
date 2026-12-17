@@ -1,7 +1,8 @@
 {
   "schemaVersion": 1,
   "studyCode": "DEMO",
-  "version": "demo-2026-12-17",
+  "studyId": "d0e5a3c17b9f4e2688c4a1f07d6b3e92",
+  "version": "demo-2026-12-17b",
   "name": {
     "de": "Lark-Beispielstudie",
     "en": "Lark example study"

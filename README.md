@@ -51,6 +51,8 @@ They contain no participant data. Do not put anything confidential in them.
 
 ### Changing a running study
 
+- **Always start from the last published file** (configurator → Open a file). It carries a hidden
+  `studyId`; a file with the same study code but another `studyId` is refused as a different study.
 - Every change needs a **new `version`** value. Lark adopts a configuration only when its
   version is new. The configurator sets a new version automatically on each download; the
   check here refuses a changed file that kept its old version.
@@ -63,6 +65,16 @@ They contain no participant data. Do not put anything confidential in them.
 - The file name is the study code plus `.json`.
 - The content is a valid Lark configuration (the same rules as in Lark and the configurator).
 - A changed file has a new `version`.
+- A study code belongs to the first study uploaded with it. A file with the same code but a different
+  `studyId` is refused, and the running study stays online.
+
+If an upload was refused because the code is taken, nothing new is published until you put the
+original study's file back: open the file on GitHub → **History**, open the last good version,
+download it and upload it again. Give the new study another code.
+
+To free a code for good, delete its file (**Commit changes**), then upload the new study separately.
+Do this only when nobody takes part in the old study any more: Lark in their browsers would switch
+to the new one.
 
 ## Files
 

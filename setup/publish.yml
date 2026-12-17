@@ -24,14 +24,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          fetch-depth: 0 # the check needs the full history
       - uses: actions/setup-node@v4
         with:
           node-version: 20
       - name: Check configurations
         run: node tools/validate-configs.mjs
-        env:
-          BEFORE: ${{ github.event.before }}
       - name: Collect files to publish
         run: |
           mkdir _site

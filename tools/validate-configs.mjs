@@ -1867,18 +1867,18 @@ var validateAsync = async (schema, value, _ctx) => {
   return result.issues.length === 0;
 };
 var _encode = (_Err) => {
-  const parse3 = _parse(_Err);
+  const parse4 = _parse(_Err);
   const fn = (schema, value, _ctx, _params) => {
     const ctx = _ctx ? { ..._ctx, direction: "backward" } : { direction: "backward" };
-    return parse3(schema, value, ctx, finalizeParams(fn, _params));
+    return parse4(schema, value, ctx, finalizeParams(fn, _params));
   };
   return fn;
 };
 var encode = /* @__PURE__ */ _encode($ZodRealError);
 var _decode = (_Err) => {
-  const parse3 = _parse(_Err);
+  const parse4 = _parse(_Err);
   const fn = (schema, value, _ctx, _params) => {
-    return parse3(schema, value, _ctx, finalizeParams(fn, _params));
+    return parse4(schema, value, _ctx, finalizeParams(fn, _params));
   };
   return fn;
 };
@@ -3373,7 +3373,7 @@ function capSize(inst, size) {
   if (!caps.length)
     return;
   const cap = Math.min(...caps.map((c) => c[0]));
-  const parse3 = inst._zod.parse;
+  const parse4 = inst._zod.parse;
   inst._zod.parse = (payload, ctx) => {
     const n = size(payload.value);
     if (n > cap && !ctx?.skipChecks && ctx?.direction !== "backward") {
@@ -3387,7 +3387,7 @@ function capSize(inst, size) {
         }
       }
     }
-    return parse3(payload, ctx);
+    return parse4(payload, ctx);
   };
 }
 var arraySize = (input2) => Array.isArray(input2) ? input2.length : -1;
@@ -4868,10 +4868,10 @@ function partPattern(schema) {
   const own2 = schema._zod.pattern?.source;
   const inner = def.innerType ?? schema._zod.innerType;
   if (inner) {
-    const before2 = inner._zod.pattern?.source;
+    const before = inner._zod.pattern?.source;
     const after = partPattern(inner);
-    if (own2 && before2 && after && after !== before2) {
-      return own2.replace(cleanRegex(before2), () => cleanRegex(after));
+    if (own2 && before && after && after !== before) {
+      return own2.replace(cleanRegex(before), () => cleanRegex(after));
     }
     return own2;
   }
@@ -19861,6 +19861,11 @@ var Questionnaire = external_exports.strictObject({ items: external_exports.arra
 var StudyConfigBase = external_exports.strictObject({
   schemaVersion: external_exports.literal(1),
   studyCode: external_exports.string().regex(/^[A-Z0-9_-]{2,32}$/),
+  /**
+   * Random ID set by the configurator. Tells two studies with the same code apart, so that one
+   * cannot replace the other on the configuration site (tools/config-hosting). Not used by Lark.
+   */
+  studyId: external_exports.string().regex(/^[a-z0-9-]{8,64}$/).optional(),
   version: external_exports.string().min(1),
   name: LocalizedText,
   languages: external_exports.array(Lang2).min(1),
@@ -20013,57 +20018,76 @@ function validateConfig(input2) {
 }
 
 // tools/config-hosting/validate.ts
-function checkConfigFile(file2, text, previousText) {
-  let raw;
+function parse3(text) {
   try {
-    raw = JSON.parse(text);
-  } catch (e) {
-    return [`not valid JSON: ${e.message}`];
-  }
-  const v = validateConfig(raw);
-  if (!v.ok) return v.errors;
-  const problems = [];
-  const name = file2.split("/").pop() ?? file2;
-  const expected = `${v.config.studyCode}.json`;
-  if (name !== expected) problems.push(`the file name must be "${expected}" (the study code), not "${name}"`);
-  if (previousText !== null) {
-    let previous = null;
-    try {
-      previous = JSON.parse(previousText);
-    } catch {
-    }
-    const changed = previous !== null && JSON.stringify(previous) !== JSON.stringify(raw);
-    if (changed && previous.version === v.config.version) {
-      problems.push(`the content changed but "version" is still "${v.config.version}": Lark only adopts a configuration with a new version`);
-    }
-  }
-  return problems;
-}
-
-// tools/config-hosting/cli.ts
-function previousContent(before2, file2) {
-  if (!before2 || /^0+$/.test(before2)) return null;
-  try {
-    return execFileSync("git", ["show", `${before2}:${file2}`], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+    const v = JSON.parse(text);
+    return v && typeof v === "object" ? v : null;
   } catch {
     return null;
   }
 }
-var before = process.env.BEFORE;
+function checkConfigFile(file2, text, history) {
+  let raw;
+  try {
+    raw = JSON.parse(text);
+  } catch (e) {
+    return { problems: [`not valid JSON: ${e.message}`], warnings: [] };
+  }
+  const v = validateConfig(raw);
+  if (!v.ok) return { problems: v.errors, warnings: [] };
+  const { studyCode, studyId, version: version2 } = v.config;
+  const problems = [];
+  const warnings = [];
+  const name = file2.split("/").pop() ?? file2;
+  const expected = `${studyCode}.json`;
+  if (name !== expected) problems.push(`the file name must be "${expected}" (the study code), not "${name}"`);
+  const earlier = history.map(parse3).filter((c) => c !== null);
+  const owner = earlier.find((c) => typeof c.studyId === "string")?.studyId;
+  if (owner !== void 0 && studyId !== owner) {
+    problems.push(
+      `the study code "${studyCode}" already belongs to a different study. If this is a new study, give it another code. If it is an update, open the last published file in the configurator, make the changes there and download it again`
+    );
+  } else if (studyId === void 0) {
+    warnings.push('no "studyId", so another study with the same code could replace this one. Open the file in the configurator and download it again to add one');
+  }
+  const content = JSON.stringify(raw);
+  if (earlier.some((c) => c.version === version2 && JSON.stringify(c) !== content)) {
+    problems.push(`the content changed but "version" is still "${version2}": Lark only adopts a configuration with a new version`);
+  }
+  return { problems, warnings };
+}
+
+// tools/config-hosting/cli.ts
+var git = (...args) => execFileSync("git", args, { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 64 * 1024 * 1024 });
+function fileHistory(file2) {
+  const contents = [];
+  for (const commit of git("log", "--format=%H", "--", file2).split("\n").filter(Boolean)) {
+    if (!git("ls-tree", "--name-only", commit, "--", file2).trim()) break;
+    contents.push(git("show", `${commit}:${file2}`));
+  }
+  return contents.reverse();
+}
+var complete = false;
+try {
+  complete = git("rev-parse", "--is-shallow-repository").trim() === "false";
+} catch {
+}
+if (!complete) {
+  console.log('::error::The history of this repository is not available, so study codes cannot be checked. The workflow needs "fetch-depth: 0" (see setup/publish.yml).');
+  process.exit(1);
+}
 var files = readdirSync(".").filter((f) => f.endsWith(".json")).sort();
 var failed = 0;
 for (const file2 of files) {
-  const problems = checkConfigFile(file2, readFileSync(file2, "utf8"), previousContent(before, file2));
-  if (problems.length === 0) {
-    console.log(`OK     ${file2}`);
-    continue;
+  const { problems, warnings } = checkConfigFile(file2, readFileSync(file2, "utf8"), fileHistory(file2));
+  console.log(`${problems.length === 0 ? "OK    " : "ERROR "} ${file2}`);
+  for (const [kind, list] of [["error", problems], ["warning", warnings]]) {
+    for (const p of list) {
+      console.log(`       - ${p}`);
+      console.log(`::${kind} file=${file2}::${p.replace(/\r?\n/g, " ")}`);
+    }
   }
-  failed++;
-  console.log(`ERROR  ${file2}`);
-  for (const p of problems) {
-    console.log(`       - ${p}`);
-    console.log(`::error file=${file2}::${p.replace(/\r?\n/g, " ")}`);
-  }
+  if (problems.length > 0) failed++;
 }
 console.log(files.length === 0 ? "No configuration files found." : `${files.length - failed} of ${files.length} files OK.`);
 if (failed > 0) {
