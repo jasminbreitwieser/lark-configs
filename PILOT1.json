@@ -1,0 +1,355 @@
+{
+  "schemaVersion": 1,
+  "studyCode": "PILOT1",
+  "studyId": "0ad916efaa46c4dbd570b1496c503f8f",
+  "version": "pilot1-2026-12-17-a",
+  "name": {
+    "de": "Lark-Probestudie",
+    "en": "Lark trial study"
+  },
+  "languages": [
+    "de",
+    "en"
+  ],
+  "defaultLanguage": "de",
+  "period": {
+    "start": "2026-12-01",
+    "end": "2027-06-30"
+  },
+  "contact": "lark-study@example.org",
+  "startText": {
+    "de": "Dies ist eine Probestudie. Lark fragt bei jedem Chat.",
+    "en": "This is a trial study. Lark asks in every chat."
+  },
+  "debriefingText": {
+    "de": "Die Studie ist beendet. Vielen Dank für deine Teilnahme!",
+    "en": "The study has ended. Thank you for taking part!"
+  },
+  "platforms": [
+    "chatgpt"
+  ],
+  "session": {
+    "gapMinutes": 5,
+    "endTimeoutMinutes": 2
+  },
+  "budget": {
+    "maxPromptsPerDay": 30,
+    "minGapMinutes": 0
+  },
+  "controls": {
+    "allowSkip": true,
+    "askSkipReason": true,
+    "allowPauseToday": true,
+    "allowSelfInitiatedEnd": true
+  },
+  "triggers": {
+    "sessionStart": {
+      "enabled": true,
+      "probability": 1,
+      "moment": "afterFirstMessage",
+      "questionnaire": "goal"
+    },
+    "conversationSwitch": {
+      "enabled": true,
+      "probability": 1,
+      "questionnaire": "switch",
+      "ifUnanswered": {
+        "item": "goal_type",
+        "questionnaire": "goal"
+      }
+    },
+    "sessionEnd": {
+      "enabled": true,
+      "probability": 1,
+      "questionnaire": "goalCheck",
+      "expireMinutes": 120,
+      "tabsClosedDelivery": "notification"
+    }
+  },
+  "appearance": {
+    "style": "prominent",
+    "position": "aboveInput"
+  },
+  "questionnaires": {
+    "goal": {
+      "items": [
+        {
+          "id": "goal_type",
+          "type": "singleChoice",
+          "text": {
+            "de": "Wofür nutzt du den Chat gerade?",
+            "en": "What are you using this chat for right now?"
+          },
+          "options": [
+            {
+              "value": "learn",
+              "label": {
+                "de": "Etwas verstehen/lernen",
+                "en": "Understand/learn something"
+              }
+            },
+            {
+              "value": "write",
+              "label": {
+                "de": "Text schreiben/überarbeiten",
+                "en": "Write/revise text"
+              }
+            },
+            {
+              "value": "task",
+              "label": {
+                "de": "Aufgabe lösen lassen",
+                "en": "Get a task solved"
+              }
+            },
+            {
+              "value": "personal",
+              "label": {
+                "de": "Persönliches",
+                "en": "Personal matter"
+              }
+            },
+            {
+              "value": "other",
+              "label": {
+                "de": "Anderes",
+                "en": "Other"
+              },
+              "freeText": true
+            }
+          ]
+        },
+        {
+          "id": "expected_help",
+          "type": "slider",
+          "points": 5,
+          "text": {
+            "de": "Wie zuversichtlich bist du, dass der Chat dir dabei hilft?",
+            "en": "How confident are you that the chat will help you with this?"
+          },
+          "labels": {
+            "de": [
+              "gar nicht",
+              "kaum",
+              "teils",
+              "ziemlich",
+              "völlig"
+            ],
+            "en": [
+              "not at all",
+              "slightly",
+              "somewhat",
+              "quite",
+              "completely"
+            ]
+          }
+        }
+      ]
+    },
+    "switch": {
+      "items": [
+        {
+          "id": "switch_reason",
+          "type": "singleChoice",
+          "text": {
+            "de": "Warum hast du den Chat gewechselt?",
+            "en": "Why did you switch to another chat?"
+          },
+          "options": [
+            {
+              "value": "new_topic",
+              "label": {
+                "de": "Neues Thema / neue Aufgabe",
+                "en": "New topic / new task"
+              }
+            },
+            {
+              "value": "fresh_start",
+              "label": {
+                "de": "Gleiche Aufgabe, neuer Anfang",
+                "en": "Same task, fresh start"
+              }
+            },
+            {
+              "value": "resume",
+              "label": {
+                "de": "Früheren Chat fortsetzen",
+                "en": "Continue an earlier chat"
+              }
+            },
+            {
+              "value": "lookup",
+              "label": {
+                "de": "Etwas nachschlagen",
+                "en": "Look something up"
+              }
+            },
+            {
+              "value": "other",
+              "label": {
+                "de": "Anderes",
+                "en": "Other"
+              },
+              "freeText": true
+            }
+          ]
+        },
+        {
+          "id": "still_goal",
+          "type": "singleChoice",
+          "text": {
+            "de": "Geht es noch um dein Ziel: »{answer:goal_type}«?",
+            "en": "Is this still about your goal: “{answer:goal_type}”?"
+          },
+          "options": [
+            {
+              "value": "yes",
+              "label": {
+                "de": "Ja",
+                "en": "Yes"
+              }
+            },
+            {
+              "value": "partly",
+              "label": {
+                "de": "Teilweise",
+                "en": "Partly"
+              }
+            },
+            {
+              "value": "no",
+              "label": {
+                "de": "Nein",
+                "en": "No"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "goalCheck": {
+      "items": [
+        {
+          "id": "goal_reached",
+          "type": "likert",
+          "points": 5,
+          "text": {
+            "de": "Hast du erreicht, was du anfangs wolltest?",
+            "en": "Did you achieve what you initially wanted?"
+          },
+          "anchors": {
+            "de": [
+              "gar nicht",
+              "vollständig"
+            ],
+            "en": [
+              "not at all",
+              "completely"
+            ]
+          }
+        },
+        {
+          "id": "goal_changed",
+          "type": "singleChoice",
+          "text": {
+            "de": "Hat sich dein Ziel im Chat verändert?",
+            "en": "Did your goal change during the chat?"
+          },
+          "options": [
+            {
+              "value": "no",
+              "label": {
+                "de": "Nein",
+                "en": "No"
+              }
+            },
+            {
+              "value": "yes",
+              "label": {
+                "de": "Ja",
+                "en": "Yes"
+              }
+            }
+          ]
+        },
+        {
+          "id": "goal_new",
+          "type": "shortText",
+          "maxLength": 80,
+          "showIf": {
+            "item": "goal_changed",
+            "equals": "yes"
+          },
+          "text": {
+            "de": "Was war dein neues Ziel? (Stichworte)",
+            "en": "What was your new goal? (keywords)"
+          }
+        },
+        {
+          "id": "more_than_intended",
+          "type": "singleChoice",
+          "text": {
+            "de": "Hast du im Chat mehr gemacht, als du ursprünglich vorhattest?",
+            "en": "Did you do more in the chat than you originally intended?"
+          },
+          "options": [
+            {
+              "value": "no",
+              "label": {
+                "de": "Nein",
+                "en": "No"
+              }
+            },
+            {
+              "value": "bit",
+              "label": {
+                "de": "Ja, etwas mehr",
+                "en": "Yes, a bit more"
+              }
+            },
+            {
+              "value": "much",
+              "label": {
+                "de": "Ja, deutlich mehr",
+                "en": "Yes, much more"
+              }
+            }
+          ]
+        },
+        {
+          "id": "steering",
+          "type": "slider",
+          "points": 5,
+          "text": {
+            "de": "Wer hat bestimmt, wohin sich der Chat entwickelt hat?",
+            "en": "Who decided where the chat went?"
+          },
+          "labels": {
+            "de": [
+              "ganz der Chatbot",
+              "eher der Chatbot",
+              "beide gleich",
+              "eher ich",
+              "ganz ich"
+            ],
+            "en": [
+              "entirely the chatbot",
+              "mostly the chatbot",
+              "both equally",
+              "mostly me",
+              "entirely me"
+            ]
+          }
+        },
+        {
+          "id": "thanks",
+          "type": "info",
+          "text": {
+            "de": "Danke für deine Antworten!",
+            "en": "Thanks for your answers!"
+          }
+        }
+      ]
+    }
+  }
+}
