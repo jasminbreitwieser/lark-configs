@@ -19733,7 +19733,7 @@ var HashedId = external_exports.string().regex(/^[0-9a-f]{64}$/, "SHA-256 hex ha
 var Token = external_exports.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
 var Label = external_exports.string().min(1).max(64);
 var Lang = external_exports.enum(["de", "en"]);
-var PlatformId = external_exports.enum(["chatgpt"]);
+var PlatformId = external_exports.enum(["chatgpt", "google_ai_mode"]);
 var AccountState = external_exports.enum(["loggedIn", "loggedOut", "unknown"]);
 var SessionEndMethod = external_exports.enum(["timeout", "tabsClosed", "selfReported"]);
 var DetectionWarningReason = external_exports.enum(["typing_without_message", "elements_not_found", "adapter_error"]);
@@ -19875,7 +19875,8 @@ var StudyConfigBase = external_exports.strictObject({
   /** Optional study-specific note on the start screen (§4.5). Consent is collected outside Lark. */
   startText: LocalizedText.optional(),
   debriefingText: LocalizedText,
-  platforms: external_exports.array(external_exports.literal("chatgpt")).min(1),
+  /** Chatbots this study observes; Lark ignores the others. */
+  platforms: external_exports.array(PlatformId).min(1).refine((p) => new Set(p).size === p.length, "each chatbot only once"),
   session: external_exports.strictObject({ gapMinutes: PositiveMinutes, endTimeoutMinutes: PositiveMinutes }),
   // minGapMinutes may be 0 (TEST configuration, §10).
   budget: external_exports.strictObject({ maxPromptsPerDay: external_exports.int().nonnegative(), minGapMinutes: external_exports.int().nonnegative() }),
