@@ -19925,9 +19925,9 @@ var StudyConfigBase = external_exports.strictObject({
        * probability, daily limit and minimum gap say. Other sessions use `probability` as usual.
        */
       alwaysAfterStart: external_exports.boolean().optional(),
-      expireMinutes: PositiveMinutes.default(120),
+      expireMinutes: PositiveMinutes.default(15),
       /**
-       * When the session ended because the last ChatGPT tab was closed: a browser notification
+       * When the session ended because the tabs of the chat were closed: a browser notification
        * (click opens the questions) or the question window right away (§7).
        */
       tabsClosedDelivery: external_exports.enum(["notification", "window"]).default("notification")
