@@ -19773,11 +19773,14 @@ var PromptRecord = external_exports.strictObject({
   answeredAt: IsoTimestamp.optional(),
   skippedAt: IsoTimestamp.optional(),
   expiredAt: IsoTimestamp.optional(),
-  /** Replaced by a self-initiated end prompt for the same session (owner decision 2026-12-13). */
+  /** Replaced by a self-initiated end prompt for the same session or chat, or by a later one about the same chat. */
   supersededAt: IsoTimestamp.optional(),
   skipReason: SkipReason.optional(),
   language: Lang,
   sessionId: Token,
+  /** Only for end questions about one chat (sessionEnd.askPer: 'chat'): which one. */
+  platform: PlatformId.optional(),
+  conversationId: HashedId.nullable().optional(),
   configVersion: Label
 });
 var AnswerValue = external_exports.union([
@@ -19925,6 +19928,11 @@ var StudyConfigBase = external_exports.strictObject({
        * probability, daily limit and minimum gap say. Other sessions use `probability` as usual.
        */
       alwaysAfterStart: external_exports.boolean().optional(),
+      /**
+       * What the end questions are about: the whole session, once (default), or each chat of it on
+       * its own, after its own quiet time and in the tab where that chat is open.
+       */
+      askPer: external_exports.enum(["session", "chat"]).optional(),
       expireMinutes: PositiveMinutes.default(15),
       /**
        * When the session ended because the tabs of the chat were closed: a browser notification
